@@ -531,6 +531,13 @@ resource "aws_sfn_state_machine" "fuzz_state_machine" {
         "JobQueue": "${aws_batch_job_queue.coverage_queue.arn}"
       },
       "ResultPath": "$.coverage_job",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.coverage_error",
+          "Next": "Handle fuzz coverage failure"
+        }
+      ],
       "Next": "Handle fuzz coverage"
     },
     "Handle fuzz coverage": {
@@ -545,7 +552,29 @@ resource "aws_sfn_state_machine" "fuzz_state_machine" {
         }
       },
       "ResultPath": "$.coverage_result",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.coverage_error",
+          "Next": "Handle fuzz coverage failure"
+        }
+      ],
       "End": true
+    },
+    "Handle fuzz coverage failure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "handle-coverage-failure-${terraform.workspace}:$LATEST",
+        "Payload.$": "$"
+      },
+      "ResultPath": "$.coverage_failure_result",
+      "Next": "Fuzz coverage failed"
+    },
+    "Fuzz coverage failed": {
+      "Type": "Fail",
+      "Error": "FuzzCoverageFailed",
+      "Cause": "The fuzz coverage workflow failed."
     }
   }
 }

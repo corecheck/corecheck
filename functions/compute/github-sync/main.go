@@ -102,7 +102,7 @@ func fuzzCoverageDue(report *db.CoverageReport) bool {
 	age := time.Since(report.CreatedAt)
 	switch report.Status {
 	case db.COVERAGE_REPORT_STATUS_PENDING:
-		return age > 5*time.Hour
+		return age > 8*time.Hour
 	case db.COVERAGE_REPORT_STATUS_FAILURE:
 		return age > time.Hour
 	}

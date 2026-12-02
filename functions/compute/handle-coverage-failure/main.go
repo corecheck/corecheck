@@ -25,6 +25,10 @@ var (
 )
 
 func getCoverageReport(job *types.JobParams) (*db.CoverageReport, error) {
+	if job.GetIsFuzz() {
+		return db.GetOrCreateCoverageReportByCommitMasterFuzz(job.Commit)
+	}
+
 	if job.GetIsMaster() {
 		return db.GetOrCreateCoverageReportByCommitMaster(job.Commit)
 	}
