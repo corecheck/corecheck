@@ -98,6 +98,18 @@ func startMasterFuzzCoverageExecution(report *db.CoverageReport, commit string) 
 	return nil
 }
 
+func fuzzCoverageDue(report *db.CoverageReport) bool {
+	age := time.Since(report.CreatedAt)
+	switch report.Status {
+	case db.COVERAGE_REPORT_STATUS_PENDING:
+		return age > 5*time.Hour
+	case db.COVERAGE_REPORT_STATUS_FAILURE:
+		return age > time.Hour
+	}
+
+	return age > 24*time.Hour
+}
+
 func checkMasterFuzzCoverage(c *github.Client) error {
 	log.Info("Checking master fuzz coverage...")
 	master, _, err := c.Repositories.GetBranch(context.Background(), "bitcoin", "bitcoin", "master", 0)
@@ -109,18 +121,24 @@ func checkMasterFuzzCoverage(c *github.Client) error {
 	commit := master.GetCommit().GetSHA()
 	log.Debug("Latest commit: %s", commit)
 
+	newest, err := db.GetNewestMasterFuzzCoverageReport()
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		log.Error(err)
+		return err
+	}
+	if err == nil && !fuzzCoverageDue(newest) {
+		log.Infof("Fuzz coverage for %s is not due yet", newest.Commit)
+		return nil
+	}
+
 	report, err := db.GetCoverageReportByCommitMasterFuzz(commit)
 	if err == nil {
-		if report.Status == db.COVERAGE_REPORT_STATUS_PENDING {
-			log.Info("Master fuzz coverage is already pending for latest commit")
-			return nil
-		}
-		if report.GeneratedAt != nil {
+		if report.Status == db.COVERAGE_REPORT_STATUS_SUCCESS && report.GeneratedAt != nil {
 			log.Info("Master has fuzz coverage for latest commit")
 			return nil
 		}
 
-		log.Info("Master fuzz coverage exists but the HTML report is missing, re-running coverage")
+		log.Info("Queueing fuzz coverage for latest commit")
 		return startMasterFuzzCoverageExecution(report, commit)
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {

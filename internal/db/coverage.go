@@ -236,6 +236,12 @@ func GetLatestMasterFuzzCoverageReport() (*CoverageReport, error) {
 	return &report, err
 }
 
+func GetNewestMasterFuzzCoverageReport() (*CoverageReport, error) {
+	var report CoverageReport
+	err := DB.Where("is_master = ? AND is_fuzz = ?", true, true).Order("created_at desc").First(&report).Error
+	return &report, err
+}
+
 func GetLatestPullCoverageReport(prNum int) (*CoverageReport, error) {
 	var report CoverageReport
 	err := coverageReportWithDetails().Where("pr_number = ? AND status IN ?", prNum, []string{
