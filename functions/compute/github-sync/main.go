@@ -102,7 +102,11 @@ func fuzzCoverageDue(report *db.CoverageReport) bool {
 	age := time.Since(report.CreatedAt)
 	switch report.Status {
 	case db.COVERAGE_REPORT_STATUS_PENDING:
-		return age > 8*time.Hour
+		// No execution means StartExecution never succeeded, so nothing is running for this row.
+		if report.StepFunctionExecutionARN == "" {
+			return true
+		}
+		return age > 5*time.Hour
 	case db.COVERAGE_REPORT_STATUS_FAILURE:
 		return age > time.Hour
 	}
@@ -438,8 +442,8 @@ func syncGitHubActivity(c *github.Client) error {
 	}
 
 	if err := checkMasterFuzzCoverage(c); err != nil {
+		// The fuzz job is a side report: losing it must not stop PR and master coverage syncing.
 		log.Errorf("Error checking master fuzz coverage: %s", err)
-		return err
 	}
 
 	if err := checkPullsCoverage(c); err != nil {
