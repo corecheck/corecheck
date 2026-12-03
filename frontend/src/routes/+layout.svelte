@@ -100,10 +100,11 @@
             </a>
             <a
                 data-sveltekit-preload-code="eager"
-                href="/mutation"
+                href="https://mutanthub.space"
+                target="_blank"
+                rel="noopener"
                 class="menu-item"
                 aria-label="Mutation"
-                class:active={$page.url.pathname.includes("/mutation")}
                 use:tooltip={{ text: "Mutation", position: "right" }}
             >
                 <span class="menu-item-icon">
