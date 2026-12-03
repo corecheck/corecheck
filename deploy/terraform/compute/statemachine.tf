@@ -8,7 +8,6 @@ locals {
     "handle-coverage-failure",
     "handle-fuzz-coverage",
     "handle-benchmarks",
-    "handle-mutation",
     "rerun-all",
     "stats",
   ]
@@ -27,10 +26,9 @@ locals {
           DATABASE_NAME     = var.db_database
           DATABASE_SSLMODE  = var.db_sslmode
 
-          GITHUB_ACCESS_TOKEN        = var.github_token
-          STATE_MACHINE_ARN          = aws_sfn_state_machine.state_machine.arn
-          MUTATION_STATE_MACHINE_ARN = aws_sfn_state_machine.mutation_state_machine.arn
-          FUZZ_STATE_MACHINE_ARN     = aws_sfn_state_machine.fuzz_state_machine.arn
+          GITHUB_ACCESS_TOKEN    = var.github_token
+          STATE_MACHINE_ARN      = aws_sfn_state_machine.state_machine.arn
+          FUZZ_STATE_MACHINE_ARN = aws_sfn_state_machine.fuzz_state_machine.arn
         }
       }
     },
@@ -116,21 +114,6 @@ locals {
           DD_API_KEY                  = var.datadog_api_key
           BENCHMARK_RESULTS_LOG_GROUP = aws_cloudwatch_log_group.benchmark_results.name
           TELEMETRY_CLOUDWATCH_REGION = data.aws_region.compute_region.name
-        }
-      }
-    },
-    "handle-mutation" = {
-      timeout                = 300
-      memory_size            = 128
-      ephemeral_storage_size = 512
-      environment = {
-        variables = {
-          DATABASE_HOST     = var.db_host
-          DATABASE_PORT     = var.db_port
-          DATABASE_USER     = var.db_user
-          DATABASE_PASSWORD = var.db_password
-          DATABASE_NAME     = var.db_database
-          DATABASE_SSLMODE  = var.db_sslmode
         }
       }
     },
@@ -468,43 +451,6 @@ resource "aws_sfn_state_machine" "state_machine" {
           }
         }
       ]
-    }
-  }
-}
-EOF
-}
-
-resource "aws_sfn_state_machine" "mutation_state_machine" {
-  name     = "start-mutation-jobs-${terraform.workspace}"
-  role_arn = aws_iam_role.state_machine_role.arn
-  provider = aws.compute_region
-
-  definition = <<EOF
-{
-  "Comment": "Starts mutation batch job and then handles success with handle mutation lambda",
-  "StartAt": "Start mutation",
-  "States": {
-    "Start mutation": {
-      "Type": "Task",
-      "Resource": "arn:aws:states:::batch:submitJob.sync",
-      "Parameters": {
-        "Parameters.$": "$.params",
-        "JobDefinition": "${aws_batch_job_definition.mutation_job.arn}",
-        "JobName": "mutation",
-        "JobQueue": "${aws_batch_job_queue.mutation_queue.arn}"
-      },
-      "Next": "Handle mutation",
-      "ResultPath": "$.mutation_job"
-    },
-    "Handle mutation": {
-      "Type": "Task",
-      "Resource": "arn:aws:states:::lambda:invoke",
-      "Parameters": {
-        "FunctionName": "handle-mutation-${terraform.workspace}:$LATEST",
-        "Payload.$": "$"
-      },
-      "End": true,
-      "ResultPath": "$.mutation_result"
     }
   }
 }
