@@ -21,9 +21,3 @@ resource "aws_ecrpublic_repository" "corecheck-sonar-worker" {
   repository_name = "corecheck-sonar-worker-${terraform.workspace}"
   force_destroy   = true
 }
-
-resource "aws_ecrpublic_repository" "corecheck-mutation-worker" {
-  provider        = aws.us_east_1
-  repository_name = "corecheck-mutation-worker-${terraform.workspace}"
-  force_destroy   = true
-}

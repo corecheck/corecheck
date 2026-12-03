@@ -30,8 +30,7 @@ func HandleRequest(ctx context.Context, event interface{}) (string, error) {
 		&db.CoverageFileHunk{},
 		&db.CoverageFileHunkLine{},
 		&db.BenchmarkResult{},
-		&db.PR{},
-		&db.MutationResult{})
+		&db.PR{})
 	if err != nil {
 		log.Fatalf("Error migrating database: %s", err)
 	}
