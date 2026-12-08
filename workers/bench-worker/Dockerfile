@@ -5,7 +5,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt update && apt install -y \
     git \
     python3-zmq \
-    libevent-dev \
     libboost-dev \
     libsqlite3-dev \
     libzmq3-dev \

@@ -2,7 +2,7 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt update && apt install -y git python3-zmq libevent-dev libboost-dev libsqlite3-dev libzmq3-dev libcapnp-dev capnproto lcov build-essential libtool cmake pkg-config bsdmainutils bsdextrautils curl wget python3-pip lsb-release software-properties-common gnupg unzip jq
+RUN apt update && apt install -y git python3-zmq libboost-dev libsqlite3-dev libzmq3-dev libcapnp-dev capnproto lcov build-essential libtool cmake pkg-config bsdmainutils bsdextrautils curl wget python3-pip lsb-release software-properties-common gnupg unzip jq
 RUN pip install compiledb --break-system-packages 
 
 RUN wget https://github.com/mozilla/sccache/releases/download/v0.7.4/sccache-v0.7.4-x86_64-unknown-linux-musl.tar.gz && \
